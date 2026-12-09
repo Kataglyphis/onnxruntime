@@ -1,0 +1,40 @@
+name: sync upstream tags
+
+# Pushes the release tags of microsoft/onnxruntime that this mirror lacks. Existing tags are
+# never moved: a tag that exists here with another target is refused, not forced.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-tags
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Fetch upstream tags and push the missing ones
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/microsoft/onnxruntime.git
+          git fetch --filter=blob:none --no-tags upstream '+refs/tags/*:refs/tags/upstream/*'
+          missing=0
+          for ref in $(git for-each-ref --format='%(refname)' refs/tags/upstream/); do
+            tag="${ref#refs/tags/upstream/}"
+            if git ls-remote --tags origin "refs/tags/${tag}" | grep -q .; then
+              continue
+            fi
+            git push origin "${ref}:refs/tags/${tag}"
+            missing=$((missing + 1))
+          done
+          echo "pushed ${missing} missing tag(s)"
