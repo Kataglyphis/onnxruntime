@@ -1,7 +1,7 @@
 name: sync upstream tags
 
 # Pushes the release tags of microsoft/onnxruntime that this mirror lacks. Existing tags are
-# never moved: a tag that exists here with another target is refused, not forced.
+# never moved: a tag that already exists here is skipped, whatever it points at.
 on:
   schedule:
     - cron: "17 3 * * 1"
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
